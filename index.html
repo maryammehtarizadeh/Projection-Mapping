@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hand-Tracked Projection Installation</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script>
+    // Show a visible banner if anything fails to load, so problems aren't silent.
+    (function () {
+      function show(msg) {
+        var b = document.getElementById("errorBanner");
+        if (!b) {
+          b = document.createElement("div");
+          b.id = "errorBanner";
+          b.style.cssText =
+            "position:fixed;left:0;right:0;top:0;z-index:99999;background:#b00020;" +
+            "color:#fff;font:13px/1.45 system-ui,sans-serif;padding:10px 14px;white-space:pre-wrap;";
+          (document.body || document.documentElement).appendChild(b);
+        }
+        b.textContent =
+          "⚠ Problem loading the app:\n" + msg +
+          "\n\nOften this means a script was blocked or failed to load. Press F12 → Console for details.";
+      }
+      window.addEventListener("error", function (e) {
+        var t = e.target;
+        // Ignore optional media that may legitimately be absent (thumbnails,
+        // background, videos) — those are probed and handled inside the app.
+        if (t && t !== window && t.tagName) {
+          var tag = t.tagName.toUpperCase();
+          if (tag === "IMG" || tag === "VIDEO" || tag === "SOURCE" || tag === "AUDIO") return;
+          show("Failed to load " + tag + ": " + (t.src || t.href || ""));
+          return;
+        }
+        var m = e.message || (e.error && e.error.message) || "script error";
+        if (e.filename) m += "  (" + e.filename + ":" + e.lineno + ")";
+        show(m);
+      }, true);
+      window.addEventListener("unhandledrejection", function (e) {
+        var r = e.reason;
+        show("promise rejected: " + (r && r.message ? r.message : r));
+      });
+    })();
+  </script>
+</head>
+<body>
+  <!-- Everything the projector shows lives inside #stage. -->
+  <div id="stage">
+    <!-- Optional background (image or video) that sits UNDER the four frames.
+         Drop a file in the "background" folder; empty = black. -->
+    <div id="background">
+      <video id="bgVideo" loop muted playsinline></video>
+      <img id="bgImage" alt="" />
+    </div>
+
+    <!-- The four warped video frames get injected here by app.js -->
+    <div id="frames"></div>
+
+    <!-- Draggable corner handles for calibration get injected here -->
+    <div id="handles"></div>
+  </div>
+
+  <!-- Debug / webcam preview overlay (hidden during the show, toggle with D) -->
+  <div id="debug" class="hidden">
+    <canvas id="debugCanvas" width="320" height="240"></canvas>
+    <div id="debugText">starting…</div>
+    <div class="camera-row">
+      <label for="debugCameraSelect">Camera</label>
+      <select id="debugCameraSelect"></select>
+    </div>
+  </div>
+
+  <!-- On-screen control bar (auto-hides; move the mouse to show it) -->
+  <div id="controlBar">
+    <button id="btnCalibrate">Calibrate Frames (C)</button>
+    <button id="btnResetFrames">Reset Frames (R)</button>
+    <button id="btnZones">Edit Hand Zones (Z)</button>
+    <button id="btnFullscreen">Fullscreen (F)</button>
+    <button id="btnHelp">Help (H)</button>
+  </div>
+
+  <!-- Hand-zone editor: draw circular detection zones on the live camera view -->
+  <div id="zoneEditor" class="hidden">
+    <div class="zone-editor-inner">
+      <div id="zoneCanvasWrap">
+        <canvas id="zoneCanvas" width="640" height="480"></canvas>
+        <div id="zoneHandles"></div>
+      </div>
+      <div id="zonePanel">
+        <h2>Hand Zones</h2>
+        <div class="camera-row">
+          <label for="zoneCameraSelect">Camera</label>
+          <select id="zoneCameraSelect"></select>
+        </div>
+        <p class="zone-help">Drag a circle to move it; drag its small edge dot to resize.
+          Choose which video each zone triggers. Move your hand in front of the camera
+          to test — the matching frame lights up. Anywhere outside every circle = nothing plays.</p>
+        <div id="zoneList"></div>
+        <div class="zone-buttons">
+          <button id="zoneAddBtn">+ Add zone</button>
+          <button id="zoneResetBtn">Reset zones</button>
+          <button id="zoneDoneBtn" class="primary">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start screen: a click is required so the browser will allow video sound -->
+  <div id="startScreen">
+    <div class="start-box">
+      <h1>Hand-Tracked Projection</h1>
+      <p>Put your four video files in the <code>videos</code> folder named
+        <code>tl.mp4</code>, <code>tr.mp4</code>, <code>bl.mp4</code>, <code>br.mp4</code>.</p>
+      <button id="startBtn">Start</button>
+      <p class="hint">After starting, use the control bar at the bottom (move the mouse to show it),
+        or press <b>F</b> fullscreen, <b>C</b> calibrate frames, <b>Z</b> edit hand zones, <b>H</b> help.</p>
+    </div>
+  </div>
+
+  <!-- On-screen help / control panel (toggle with H) -->
+  <div id="help" class="hidden">
+    <h2>Controls</h2>
+    <ul>
+      <li><b>F</b> — Fullscreen on/off</li>
+      <li><b>C</b> — Calibrate frames: drag the colored corner dots onto your real picture frames</li>
+      <li><b>Z</b> — Edit hand zones: draw circular zones on the camera view and assign each to a video</li>
+      <li><b>D</b> — Show/hide the webcam preview + hand tracking</li>
+      <li><b>Camera</b> — pick which camera to use from the dropdown in the webcam preview (D) or the zone editor (Z)</li>
+      <li><b>M</b> — Mirror the camera left/right (toggle if hand sides feel reversed)</li>
+      <li><b>1 2 3 4</b> — Force-play a frame for testing (TL, TR, BL, BR)</li>
+      <li><b>0</b> — Force idle (all paused, thumbnails showing)</li>
+      <li><b>S</b> — Save everything &nbsp;|&nbsp; <b>R</b> — Reset video frames to default</li>
+      <li><b>E</b> — Export calibration to a file &nbsp;|&nbsp; <b>I</b> — Import from a file</li>
+      <li><b>H</b> — Show/hide this help</li>
+    </ul>
+    <p class="hint">Calibration and settings save automatically and are remembered next time.</p>
+    <input type="file" id="importFile" accept="application/json" class="hidden" />
+  </div>
+
+  <!-- A brief status line shown in the corner during calibration -->
+  <div id="statusLine" class="hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

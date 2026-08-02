@@ -1,0 +1,388 @@
+/* ============================================================
+   Hand-Tracked Projection Installation — styles
+   ============================================================ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #000;            /* black so the wall stays dark between frames */
+  overflow: hidden;
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  color: #fff;
+  cursor: default;
+}
+
+/* The full-screen projection surface. Everything is positioned in here
+   using absolute pixel coordinates so calibration corners line up exactly. */
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #000;
+}
+
+/* ----- Background layer (under everything) --------------------------- */
+
+#background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #000;
+  overflow: hidden;
+}
+#background video,
+#background img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;           /* fill the whole projection area */
+  display: none;               /* shown by JS only if a file is found */
+}
+
+/* ----- Video frames -------------------------------------------------- */
+
+/* Each frame is a fixed-size box that we warp with a CSS matrix3d transform
+   so its four corners land exactly on the real picture frame on the wall. */
+.frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;               /* base resolution; the warp maps this box  */
+  height: 720px;               /* onto the 4 calibrated corners            */
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: #000;
+  z-index: 1;                  /* above the background layer */
+  /* Smoothly fade frames in/out as they activate */
+  transition: opacity 350ms ease, filter 350ms ease;
+  will-change: transform, opacity;
+}
+
+.frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;            /* fill the box; the warp handles the shape  */
+  display: block;
+  background: #000;
+}
+
+/* Thumbnail/poster image, shown over the video whenever the frame is paused */
+.frame .thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;            /* match the video so it maps into the frame the same way */
+  display: none;               /* toggled by JS based on play state */
+  z-index: 2;
+}
+
+/* Shown when a video file is missing, so you can still calibrate */
+.frame .placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  opacity: 0.85;
+}
+
+/* Activation states (controlled by JS). Both fully lit — inactive frames show
+   their thumbnail image, active frames show the playing video. */
+.frame.idle    { opacity: 1; filter: none; }
+.frame.active  { opacity: 1; filter: none; }
+
+/* ----- Calibration corner handles ----------------------------------- */
+
+#handles { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+
+.handle {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;          /* center the dot on its coordinate */
+  margin-top: -13px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: rgba(0,0,0,0.4);
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.6);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  display: none;               /* only visible in calibration mode */
+}
+.handle:active { cursor: grabbing; }
+.handle .tag {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  white-space: nowrap;
+  background: rgba(0,0,0,0.7);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* When calibrating: show handles and outline the frames */
+body.calibrating .handle { display: block; }
+body.calibrating .frame { outline: 1px dashed rgba(255,255,255,0.4); }
+
+/* ----- Debug / webcam preview --------------------------------------- */
+
+#debug {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 50;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 8px;
+  padding: 8px;
+  text-align: center;
+}
+#debugCanvas {
+  width: 320px;
+  height: 240px;
+  border-radius: 6px;
+  background: #111;
+  display: block;
+}
+#debugText { font-size: 13px; margin-top: 6px; color: #9fe; }
+
+/* Camera picker (used in the webcam preview and the zone editor) */
+.camera-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.camera-row label { font-size: 12px; color: #aab0c0; flex: none; }
+.camera-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 6px;
+  background: #232838;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.2);
+  font-size: 12px;
+}
+#debug .camera-row select { max-width: 232px; }
+
+/* ----- Start screen -------------------------------------------------- */
+
+#startScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 40%, #1a1a2a, #000);
+}
+.start-box {
+  max-width: 560px;
+  text-align: center;
+  padding: 32px;
+}
+.start-box h1 { font-size: 34px; margin-bottom: 16px; }
+.start-box p { color: #cfd2dd; line-height: 1.5; margin: 12px 0; }
+.start-box code {
+  background: rgba(255,255,255,0.1);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.95em;
+}
+#startBtn {
+  margin: 18px 0 8px;
+  font-size: 22px;
+  padding: 14px 48px;
+  border: none;
+  border-radius: 10px;
+  background: #4d8dff;
+  color: #fff;
+  cursor: pointer;
+  transition: background 150ms;
+}
+#startBtn:hover { background: #3a7af0; }
+.hint { font-size: 13px; color: #8a8f9e !important; }
+
+/* ----- Help panel ---------------------------------------------------- */
+
+#help {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 90;
+  width: min(620px, 92vw);
+  background: rgba(10,12,20,0.95);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 12px;
+  padding: 24px 28px;
+}
+#help h2 { margin-bottom: 12px; }
+#help ul { list-style: none; line-height: 1.9; }
+#help li { border-bottom: 1px solid rgba(255,255,255,0.08); padding: 2px 0; }
+#help b { color: #9fe; }
+
+/* ----- Status line --------------------------------------------------- */
+
+#statusLine {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 80;
+  background: rgba(0,0,0,0.65);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 14px;
+  color: #9fe;
+}
+
+.hidden { display: none !important; }
+
+/* ----- On-screen control bar ---------------------------------------- */
+
+#controlBar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%) translateY(20px);
+  z-index: 60;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(10,12,20,0.82);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 250ms ease, transform 250ms ease;
+}
+#controlBar.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+#controlBar button {
+  font-size: 14px;
+  padding: 9px 14px;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px;
+  background: #232838;
+  color: #fff;
+  cursor: pointer;
+  transition: background 120ms;
+}
+#controlBar button:hover { background: #313850; }
+
+/* ----- Hand-zone editor --------------------------------------------- */
+
+#zoneEditor {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(0,0,0,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.zone-editor-inner {
+  display: flex;
+  gap: 22px;
+  align-items: stretch;
+  max-width: 96vw;
+  max-height: 92vh;
+}
+#zoneCanvasWrap {
+  position: relative;
+  width: min(64vw, calc(80vh * 4 / 3));
+  aspect-ratio: 4 / 3;
+  background: #15171f;
+  border-radius: 10px;
+  overflow: hidden;
+  flex: none;
+}
+#zoneCanvas { width: 100%; height: 100%; display: block; }
+#zoneHandles { position: absolute; inset: 0; }
+
+.zone-handle {
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: rgba(0,0,0,0.35);
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.55);
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+}
+.zone-handle:active { cursor: grabbing; }
+.zone-handle.center { width: 30px; height: 30px; }
+.zone-handle.edge { width: 18px; height: 18px; cursor: ew-resize; }
+.zone-handle .tag {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  white-space: nowrap;
+  background: rgba(0,0,0,0.7);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #fff;
+}
+
+#zonePanel {
+  width: 320px;
+  flex: none;
+  background: rgba(16,18,26,0.92);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#zonePanel h2 { margin-bottom: 8px; }
+.zone-help { font-size: 12.5px; color: #aab0c0; line-height: 1.5; margin-bottom: 14px; }
+#zoneList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.zone-empty { color: #7a8090; font-size: 13px; padding: 8px 0; }
+.zone-row { display: flex; align-items: center; gap: 8px; }
+.zone-num { width: 18px; color: #8a8f9e; font-size: 13px; text-align: right; }
+.zone-row .swatch {
+  width: 16px; height: 16px; border-radius: 4px; flex: none;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+.zone-row select {
+  flex: 1;
+  padding: 6px;
+  border-radius: 6px;
+  background: #232838;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.zone-del {
+  width: 28px; height: 28px; flex: none;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: #3a2330;
+  color: #ff9a9a;
+  cursor: pointer;
+}
+.zone-del:hover { background: #51303f; }
+.zone-buttons { display: flex; gap: 8px; margin-top: 14px; }
+.zone-buttons button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: #232838;
+  color: #fff;
+  font-size: 13px;
+}
+.zone-buttons button:hover { background: #313850; }
+.zone-buttons button.primary { background: #4d8dff; border-color: #4d8dff; }
+.zone-buttons button.primary:hover { background: #3a7af0; }
