@@ -1,19 +1,14 @@
-# Interactive Hand-Tracked Projection Installation
+# See Me. My Interactive CV 
 
-A projector shows four videos, each warped to sit inside a real picture frame
-on your wall (top-left, top-right, bottom-left, bottom-right). A webcam watches
-the viewer's hand — when the hand enters a **detection zone** you've drawn on the
-camera view, that zone's video plays **with sound**. You choose where the zones
-are, how big they are, and which video each one triggers.
+This project is an interactive project created by the help of claude as part of my MA course. 
 
-Everything runs locally in your web browser. No coding, no accounts, free and
-open-source. Hand tracking uses Google's open-source **MediaPipe**.
+you can see the video of it working here: https://www.youtube.com/watch?v=yxWM-JLuF9c
 
 ---
 
 ## What you need
 
-- **Windows laptop with a webcam** (facing the viewer).
+- **laptop with a webcam** (facing the viewer).
 - **A projector** connected as a second screen, facing the wall.
 - **Four picture frames** on the wall, one per quadrant.
 - **Internet connection** the first time you run it (the hand-tracking model
